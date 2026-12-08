@@ -1,5 +1,7 @@
 README.md
 pyproject.toml
+src/AmassViewer/__init__.py
+src/AmassViewer/visualize.py
 src/GDLModules/A_AE.py
 src/GDLModules/A_CAE.py
 src/GDLModules/__init__.py
