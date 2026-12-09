@@ -1,2 +1,3 @@
 AmassViewer
 GDLModules
+GMVAE
