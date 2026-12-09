@@ -1,5 +1,5 @@
 from .models import GMVAE, GMVAE2
-from .loss import TotalLoss, MSE, BCELogits
+from .loss import TotalLoss, MSE, BCELogits, GaussianNLL
 from .modules import Qy_x, Qz_xy, Px_z, Px_zy
 from .modules import EncoderFC, DecoderFC
 import json
@@ -54,7 +54,7 @@ def init_weights(m):
 
 def get_model(k, encoder_type, input_size, hidden_size, latent_dim,
               recon_loss_type="MSE", eps=0,
-              encoder_kwargs={}, decoder_kwargs={}, model_name="GMVAE2", loss_name="Loss"):
+              encoder_kwargs={}, decoder_kwargs={}, model_name="GMVAE2", loss_name="Loss", obs_variance=0.5, learnable_variance=False):
     """_summary_
 
     Args:
@@ -111,12 +111,23 @@ def get_model(k, encoder_type, input_size, hidden_size, latent_dim,
         raise ValueError(f"Model {model_name} is not implemented.")
 
     if loss_name == "Loss":
+
         if recon_loss_type == "MSE":
             recon_loss = MSE()
-        else:
+
+        elif recon_loss_type == "Gaussian":
+            recon_loss = GaussianNLL(
+                variance=obs_variance,
+                learnable=learnable_variance
+            )
+
+        elif recon_loss_type == "BCE":
             recon_loss = BCELogits(eps=eps)
+
+        else:
+            raise ValueError("Unknown reconstruction loss.")
+
         loss = TotalLoss(k, recon_loss)
-        log.info(f"Loss {loss_name} created.")
     else:
         raise ValueError(f"Loss {loss_name} is not implemented.")
 

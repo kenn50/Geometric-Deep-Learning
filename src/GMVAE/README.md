@@ -1,40 +1,47 @@
-This is taken from and modified slightly to fit the project:
-
-[github.com/insdout/GMVAE-pytorch/tree/main](https://github.com/insdout/GMVAE-pytorch/tree/main)
-
-
-
 ## Changes to the Original Repository
 
 Adapted from [GMVAE-pytorch](https://github.com/insdout/GMVAE-pytorch)
 for benchmarking against chart autoencoders.
 
 ### Package integration
-
 - Added `__init__.py` to make GMVAE importable as a package.
 - Converted internal imports to relative imports.
 - Removed `main.py` and configuration folders.
 - Bypassed Hydra by specifying hyperparameters directly in Python.
 
 ### Deterministic reconstruction
-
 - Added `reconstruct()` to `utils.py`.
 - Selects the most probable mixture component.
 - Uses the conditional posterior mean instead of sampling.
 - Returns the decoder mean, latent coordinates and component assignments.
 
 ### M2 extension
-
 - Added `Px_zy` to `modules.py`.
-- Replaced the component-dependent prior with a standard normal prior.
-- Conditioned the decoder on both latent coordinates and component index.
+- Uses a fixed standard normal latent prior across all components.
+- Conditions the decoder on both latent coordinates and component index.
 - Extended `get_model()` to support `model_name="M2"`.
 - Updated `reconstruct()` to support both GMVAE and M2.
 
-The original GMVAE architecture remains available and unchanged.
-Both models share the existing loss function and training procedure.
+### Gaussian observation likelihood
+- Added `GaussianNLL` to `loss.py`.
+- Introduced an explicit isotropic Gaussian observation likelihood.
+- Added `obs_variance` and `learnable_variance` to `get_model()`.
+- Supports both fixed and learnable observation variance through
+  `recon_loss_type="Gaussian"`.
+- Parameterizes learnable variance through the log-variance.
+- Retains the Gaussian normalization term in the reconstruction loss.
+- Converted `TotalLoss` into an `nn.Module` to support trainable
+  loss parameters.
+- No minimum variance constraint is imposed, allowing experiments
+  on variance collapse.
+- Setting `obs_variance=0.5` recovers the original MSE objective
+  up to an additive constant.
 
+The original GMVAE architecture and MSE loss remain available.
+Both GMVAE and M2 share the existing ELBO implementation and Trainer.
 
+When learning the observation variance, the criterion's parameters
+must also be included in the optimizer.
 
 # Gaussian Mixture Variational Autoencoder (GMVAE)
 

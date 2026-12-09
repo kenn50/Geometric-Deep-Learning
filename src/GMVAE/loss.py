@@ -25,6 +25,40 @@ class MSE:
         return loss
 
 
+class GaussianNLL(nn.Module):
+    def __init__(self, variance=0.5, learnable=False):
+        super().__init__()
+
+        if variance <= 0:
+            raise ValueError("Variance must be positive.")
+
+        logvar = torch.tensor(
+            math.log(variance),
+            dtype=torch.float32
+        )
+
+        if learnable:
+            self.logvar = nn.Parameter(logvar)
+        else:
+            self.register_buffer("logvar", logvar)
+
+    @property
+    def variance(self):
+        return self.logvar.exp()
+
+    def forward(self, x, x_hat):
+        squared_error = (x - x_hat).square()
+        squared_error = squared_error.flatten(start_dim=1)
+
+        nll = 0.5 * (
+            squared_error / self.variance
+            + self.logvar
+            + math.log(2 * math.pi)
+        )
+
+        return nll.sum(dim=1)
+
+
 class BCELogits:
     """
     Binary Cross Entropy (BCE) loss function with logits.
@@ -54,7 +88,7 @@ class BCELogits:
         return loss
 
 
-class TotalLoss:
+class TotalLoss(nn.Module):
     """
     generative process:
     p_theta(x, y, z) = p_theta(x|z) p_theta(z|y) p(y)
@@ -77,9 +111,14 @@ class TotalLoss:
             - KL(q_phi(y|x) || p(y)) + Eq_phi(z|x,y) [log p_theta(x|z)]
 
     """
-    def __init__(self, k, recon_loss=MSE()):
+
+    def __init__(self, k, recon_loss=None):
+        super().__init__()
+
         self.k = k
-        self.recon_loss = recon_loss
+        self.recon_loss = (
+            MSE() if recon_loss is None else recon_loss
+        )
 
     def negative_entropy_from_logit(self, qy, qy_logit):
         """
@@ -124,7 +163,7 @@ class TotalLoss:
         loss_px_i += self.log_normal(z, zm, zv) - self.log_normal(z, zm_prior, zv_prior)
         return loss_px_i - np.log(1/self.k)
 
-    def __call__(self, x, output_dict):
+    def forward(self, x, output_dict):
         qy = output_dict["qy"]
         qy_logit = output_dict["qy_logit"]
         px = output_dict["px"]
